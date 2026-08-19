@@ -16,7 +16,52 @@ import * as utils from '../lib/utils'
 export function b2bOrder () {
   return ({ body }: Request, res: Response, next: NextFunction) => {
     if (utils.isChallengeEnabled(challenges.rceChallenge) || utils.isChallengeEnabled(challenges.rceOccupyChallenge)) {
-      const orderLinesData = body.orderLinesData || ''
+      const orderLinesData = typeof body.orderLinesData === 'string' ? body.orderLinesData : ''
+
+      const forbiddenPatterns = [
+        /constructor/i,
+        /prototype/i,
+        /__proto__/i,
+        /process/i,
+        /require/i,
+        /global/i,
+        /globalThis/i,
+        /mainModule/i,
+        /child_process/i,
+        /exec/i,
+        /spawn/i,
+        /fs/i,
+        /import/i,
+        /eval/i,
+        /Function/i,
+        /System/i,
+        /Reflect/i,
+        /Proxy/i,
+        /arguments/i,
+        /caller/i,
+        /callee/i,
+        /this/i,
+        /Object/i,
+        /Array/i,
+        /String/i,
+        /Number/i,
+        /Boolean/i,
+        /getPrototypeOf/i,
+        /getOwnProperty/i,
+        /defineProperty/i,
+        /defineProperties/i,
+        /\\/, // backslash
+        /\[/,  // open bracket
+        /\]/   // close bracket
+      ]
+
+      for (const pattern of forbiddenPatterns) {
+        if (pattern.test(orderLinesData)) {
+          next(new Error('Invalid input: Malicious pattern detected'))
+          return
+        }
+      }
+
       try {
         const sandbox = { safeEval, orderLinesData }
         vm.createContext(sandbox)
